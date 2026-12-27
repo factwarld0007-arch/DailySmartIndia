@@ -24,8 +24,9 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: 8.9        
-          -name: Fix dp import
+          gradle-version: 8.9
+
+      - name: Fix dp import
         run: |
           f=$(find . -name Writing.kt -path '*india/ui/*')
           grep -q '^import androidx.compose.ui.unit.dp$' "$f" || sed -i '/^package /a import androidx.compose.ui.unit.dp' "$f"
