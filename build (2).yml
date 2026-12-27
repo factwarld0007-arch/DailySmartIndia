@@ -1,0 +1,46 @@
+name: Build debug APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Unzip project
+        run: |
+          rm -rf src
+          mkdir -p src
+          unzip -o DailySmartIndia.zip -d src
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.9
+
+      - name: Fix dp import
+        run: |
+          f=$(find . -name Writing.kt -path '*india/ui/*')
+          grep -q '^import androidx.compose.ui.unit.dp$' "$f" || sed -i '/^package /a import androidx.compose.ui.unit.dp' "$f"
+
+      - name: Fix Store clash
+        run: |
+          f=$(find . -name Store.kt -path '*india/data/*')
+          sed -i -E '/override|@JvmName/! s/^([[:space:]]*)(.*)fun set([A-Z][A-Za-z0-9]*)\(/\1@JvmName("apply\3") \2fun set\3(/' "$f"
+
+      - name: Build debug APK
+        working-directory: src/DailySmartIndia
+        run: gradle assembleDebug --stacktrace
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DailySmart-debug-apk
+          path: src/DailySmartIndia/app/build/outputs/apk/debug/*.apk
